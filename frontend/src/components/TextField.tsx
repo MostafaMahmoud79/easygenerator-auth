@@ -9,7 +9,6 @@ interface TextFieldProps {
   onChange: (value: string) => void;
   onBlur?: () => void;
   error?: string;
-  hint?: string;
   autoComplete?: string;
   placeholder?: string;
   disabled?: boolean;
@@ -25,7 +24,6 @@ export function TextField({
   onChange,
   onBlur,
   error,
-  hint,
   autoComplete,
   placeholder,
   disabled = false,
@@ -45,14 +43,9 @@ export function TextField({
   const inputType = canReveal && revealed ? 'text' : type;
 
   const errorId = `${id}-error`;
-  const hintId = `${id}-hint`;
   const capsId = `${id}-caps`;
   const showCapsWarning = isPassword && capsLockOn;
-  const describedBy = [
-    error ? errorId : null,
-    hint ? hintId : null,
-    showCapsWarning ? capsId : null,
-  ]
+  const describedBy = [error ? errorId : null, showCapsWarning ? capsId : null]
     .filter(Boolean)
     .join(' ');
 
@@ -113,11 +106,6 @@ export function TextField({
       {showCapsWarning ? (
         <p className="field__warning" id={capsId} aria-live="polite">
           Caps Lock is on.
-        </p>
-      ) : null}
-      {hint && !error ? (
-        <p className="field__hint" id={hintId}>
-          {hint}
         </p>
       ) : null}
       {error ? (

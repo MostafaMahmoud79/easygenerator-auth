@@ -43,13 +43,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [status, setStatus] = useState<AuthStatus>(token ? 'loading' : 'anonymous');
   const [sessionEnded, setSessionEnded] = useState(false);
 
-  /** Drops the local session. `ended` marks it as ended by the server, not by the user. */
-  const clearSession = useCallback((ended: boolean) => {
+  /** Drops a session that ended on its own (expired or revoked), so the sign-in page can say why. */
+  const endSession = useCallback(() => {
     writeStoredToken(null);
     setToken(null);
     setUser(null);
     setStatus('anonymous');
-    if (ended) setSessionEnded(true);
+    setSessionEnded(true);
   }, []);
 
   // Set right after a successful sign-in/sign-up so the session check below
@@ -65,7 +65,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     // A token that has already expired is not worth a round trip.
     if (isExpired(token)) {
-      clearSession(true);
+      endSession();
       return;
     }
 
@@ -86,12 +86,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setSessionEnded(false);
       })
       .catch((error: unknown) => {
+        // Also covers the abort in the cleanup below, which sets active first.
         if (!active) return;
-        if (error instanceof DOMException && error.name === 'AbortError') return;
 
         if (error instanceof ApiError && (error.status === 401 || error.status === 403)) {
           // The token expired or was revoked on the server.
-          clearSession(true);
+          endSession();
           return;
         }
         setUser(null);
@@ -102,7 +102,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       active = false;
       controller.abort();
     };
-  }, [token, clearSession]);
+  }, [token, endSession]);
 
   // End the session in the browser at the moment the server starts rejecting
   // the token, instead of leaving a dead session on screen until the next call.
@@ -112,12 +112,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (expiresAt === null) return;
 
     const timer = window.setTimeout(
-      () => clearSession(true),
+      () => endSession(),
       Math.min(Math.max(expiresAt - Date.now(), 0), MAX_TIMER_DELAY_MS),
     );
     // Timers can fire late after a laptop sleeps; check again when the tab is shown.
     const checkOnReturn = () => {
-      if (document.visibilityState === 'visible' && isExpired(token)) clearSession(true);
+      if (document.visibilityState === 'visible' && isExpired(token)) endSession();
     };
     document.addEventListener('visibilitychange', checkOnReturn);
 
@@ -125,7 +125,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       window.clearTimeout(timer);
       document.removeEventListener('visibilitychange', checkOnReturn);
     };
-  }, [token, clearSession]);
+  }, [token, endSession]);
 
   // Keep every open tab on the same session: signing out (or in) in one tab
   // applies to the others.

@@ -5,11 +5,12 @@ import { describeError } from '../api/client';
 import { useAuth } from '../auth/auth-context';
 import { Alert } from '../components/Alert';
 import { TextField } from '../components/TextField';
-import { hasErrors, validateSignInField, validateSignInForm } from '../lib/validation';
+import { validateSignInField, validateSignInForm } from '../lib/validation';
 import type { FieldErrors, SignInValues } from '../lib/validation';
 import { AuthLayout } from '../components/AuthLayout';
 import { useFormDraft } from '../lib/useFormDraft';
 
+const FIELD_ORDER = ['email', 'password'] as const;
 const PERSISTED_FIELDS = ['email'] as const;
 const INITIAL_VALUES: SignInValues = { email: '', password: '' };
 
@@ -43,14 +44,12 @@ export function SignInPage() {
     event.preventDefault();
 
     const validationErrors = validateSignInForm(values);
-    if (hasErrors(validationErrors)) {
+    const firstInvalid = FIELD_ORDER.find((field) => validationErrors[field]);
+    if (firstInvalid) {
       setErrors(validationErrors);
       setFormError(null);
       // Move keyboard and screen-reader users to the first field that needs fixing.
-      const firstInvalid = (['email', 'password'] as const).find(
-        (field) => validationErrors[field],
-      );
-      if (firstInvalid) document.getElementById(firstInvalid)?.focus();
+      document.getElementById(firstInvalid)?.focus();
       return;
     }
 

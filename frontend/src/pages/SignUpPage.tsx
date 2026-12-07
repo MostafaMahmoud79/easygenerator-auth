@@ -6,11 +6,12 @@ import { useAuth } from '../auth/auth-context';
 import { Alert } from '../components/Alert';
 import { PasswordChecklist } from '../components/PasswordChecklist';
 import { TextField } from '../components/TextField';
-import { hasErrors, validateSignUpField, validateSignUpForm } from '../lib/validation';
+import { validateSignUpField, validateSignUpForm } from '../lib/validation';
 import type { FieldErrors, SignUpValues } from '../lib/validation';
 import { AuthLayout } from '../components/AuthLayout';
 import { useFormDraft } from '../lib/useFormDraft';
 
+const FIELD_ORDER = ['name', 'email', 'password'] as const;
 const PERSISTED_FIELDS = ['name', 'email'] as const;
 const INITIAL_VALUES: SignUpValues = { name: '', email: '', password: '' };
 
@@ -44,14 +45,12 @@ export function SignUpPage() {
     event.preventDefault();
 
     const validationErrors = validateSignUpForm(values);
-    if (hasErrors(validationErrors)) {
+    const firstInvalid = FIELD_ORDER.find((field) => validationErrors[field]);
+    if (firstInvalid) {
       setErrors(validationErrors);
       setFormError(null);
       // Move keyboard and screen-reader users to the first field that needs fixing.
-      const firstInvalid = (['name', 'email', 'password'] as const).find(
-        (field) => validationErrors[field],
-      );
-      if (firstInvalid) document.getElementById(firstInvalid)?.focus();
+      document.getElementById(firstInvalid)?.focus();
       return;
     }
 
