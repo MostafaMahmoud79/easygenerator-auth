@@ -1,0 +1,189 @@
+// @vitest-environment jsdom
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { App } from './App';
+
+const TOKEN_STORAGE_KEY = 'easygenerator.auth.token';
+
+const PROFILE = {
+  id: '65f1c0d5b1a4c2f1d8a9b123',
+  email: 'mostafa@example.com',
+  name: 'Mostafa Mahmoud',
+  createdAt: '2026-12-07T10:00:00.000Z',
+};
+
+function jsonResponse(status: number, body?: unknown): Response {
+  return new Response(body === undefined ? null : JSON.stringify(body), {
+    status,
+    headers: { 'Content-Type': 'application/json' },
+  });
+}
+
+/** Routes the client's fetch calls to canned API answers. */
+function mockApi(handlers: Record<string, () => Response>) {
+  const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+    const key = `${init?.method ?? 'GET'} ${String(input)}`;
+    const handler = handlers[key];
+    if (!handler) {
+      throw new Error(`Unexpected request: ${key}`);
+    }
+    return handler();
+  });
+  vi.stubGlobal('fetch', fetchMock);
+  return fetchMock;
+}
+
+function renderAt(path: string) {
+  window.history.pushState({}, '', path);
+  return render(<App />);
+}
+
+describe('App routing and session', () => {
+  beforeEach(() => {
+    window.localStorage.clear();
+  });
+
+  afterEach(() => {
+    cleanup();
+    vi.unstubAllGlobals();
+  });
+
+  it('sends a visitor without a session from /app to the sign-in page', async () => {
+    const fetchMock = mockApi({});
+
+    renderAt('/app');
+
+    expect(await screen.findByRole('heading', { name: 'Sign in' })).toBeTruthy();
+    expect(window.location.pathname).toBe('/sign-in');
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('restores a stored session through the protected endpoint', async () => {
+    window.localStorage.setItem(TOKEN_STORAGE_KEY, 'stored.jwt.token');
+    const fetchMock = mockApi({ 'GET /api/v1/auth/me': () => jsonResponse(200, PROFILE) });
+
+    renderAt('/app');
+
+    expect(
+      await screen.findByRole('heading', { name: 'Welcome to the application.' }),
+    ).toBeTruthy();
+    expect(screen.getAllByText('Mostafa Mahmoud').length).toBeGreaterThan(0);
+
+    const [, init] = fetchMock.mock.calls[0] ?? [];
+    expect(new Headers(init?.headers).get('Authorization')).toBe('Bearer stored.jwt.token');
+  });
+
+  it('drops a token the API rejects and returns to sign-in', async () => {
+    window.localStorage.setItem(TOKEN_STORAGE_KEY, 'revoked.jwt.token');
+    mockApi({
+      'GET /api/v1/auth/me': () =>
+        jsonResponse(401, { statusCode: 401, message: 'Session is no longer valid.' }),
+    });
+
+    renderAt('/app');
+
+    expect(await screen.findByRole('heading', { name: 'Sign in' })).toBeTruthy();
+    expect(window.localStorage.getItem(TOKEN_STORAGE_KEY)).toBeNull();
+  });
+
+  it('keeps a signed-in user off the sign-in page', async () => {
+    window.localStorage.setItem(TOKEN_STORAGE_KEY, 'stored.jwt.token');
+    mockApi({ 'GET /api/v1/auth/me': () => jsonResponse(200, PROFILE) });
+
+    renderAt('/sign-in');
+
+    expect(
+      await screen.findByRole('heading', { name: 'Welcome to the application.' }),
+    ).toBeTruthy();
+    expect(window.location.pathname).toBe('/app');
+  });
+
+  it('logs out: revokes the token on the server and clears the session', async () => {
+    window.localStorage.setItem(TOKEN_STORAGE_KEY, 'stored.jwt.token');
+    const fetchMock = mockApi({
+      'GET /api/v1/auth/me': () => jsonResponse(200, PROFILE),
+      'POST /api/v1/auth/sign-out': () => new Response(null, { status: 204 }),
+    });
+
+    renderAt('/app');
+    fireEvent.click(await screen.findByRole('button', { name: 'Log out' }));
+
+    expect(await screen.findByRole('heading', { name: 'Sign in' })).toBeTruthy();
+    expect(window.localStorage.getItem(TOKEN_STORAGE_KEY)).toBeNull();
+    await waitFor(() =>
+      expect(fetchMock).toHaveBeenCalledWith('/api/v1/auth/sign-out', expect.anything()),
+    );
+  });
+
+  it('signs in and lands on the application page', async () => {
+    mockApi({
+      'POST /api/v1/auth/sign-in': () =>
+        jsonResponse(200, {
+          accessToken: 'fresh.jwt.token',
+          tokenType: 'Bearer',
+          expiresIn: 3600,
+          user: PROFILE,
+        }),
+    });
+
+    renderAt('/sign-in');
+    fireEvent.change(await screen.findByLabelText('Email'), {
+      target: { value: 'mostafa@example.com' },
+    });
+    fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'Str0ng!Pass' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Sign in' }));
+
+    expect(
+      await screen.findByRole('heading', { name: 'Welcome to the application.' }),
+    ).toBeTruthy();
+    expect(window.localStorage.getItem(TOKEN_STORAGE_KEY)).toBe('fresh.jwt.token');
+  });
+
+  it('shows the API error when the credentials are wrong', async () => {
+    mockApi({
+      'POST /api/v1/auth/sign-in': () =>
+        jsonResponse(401, { statusCode: 401, message: 'Invalid email or password.' }),
+    });
+
+    renderAt('/sign-in');
+    fireEvent.change(await screen.findByLabelText('Email'), {
+      target: { value: 'mostafa@example.com' },
+    });
+    fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'Wr0ng!Pass' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Sign in' }));
+
+    expect(await screen.findByText('Invalid email or password.')).toBeTruthy();
+    expect(window.location.pathname).toBe('/sign-in');
+  });
+
+  it('puts a duplicate-email error on the email field during sign-up', async () => {
+    mockApi({
+      'POST /api/v1/auth/sign-up': () =>
+        jsonResponse(409, {
+          statusCode: 409,
+          message: 'An account with this email already exists.',
+        }),
+    });
+
+    renderAt('/sign-up');
+    fireEvent.change(await screen.findByLabelText('Name'), {
+      target: { value: 'Mostafa Mahmoud' },
+    });
+    fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'mostafa@example.com' } });
+    fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'Str0ng!Pass' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Create account' }));
+
+    const emailInput = screen.getByLabelText('Email');
+    await waitFor(() => expect(emailInput.getAttribute('aria-invalid')).toBe('true'));
+    expect(screen.getAllByText('An account with this email already exists.')).toHaveLength(1);
+  });
+
+  it('moves focus to the first invalid field when the form is submitted empty', async () => {
+    mockApi({});
+
+    renderAt('/sign-up');
+    fireEvent.click(await screen.findByRole('button', { name: 'Create account' }));
+
+    expect(document.activeElement).toBe(screen.getByLabelText('Name'));
+  });
+});

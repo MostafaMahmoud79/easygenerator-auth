@@ -1,0 +1,163 @@
+# How I used AI on this task
+
+I used Claude to write this codebase. It wrote the large majority of the lines; I set the
+requirements, made the decisions that shaped the design, and reviewed and ran everything before
+pushing. Below is the honest breakdown: what came from Claude, what I changed, where it was wrong,
+and what I would do differently.
+
+## The split
+
+- **Claude:** the project scaffolding, the NestJS module structure, the DTOs and validation
+  decorators, the JWT strategy, the exception filter, the React pages and components, the CSS, the
+  test suites, the CI workflow and the first draft of this README.
+- **Me:** the brief it worked from, the stack choices, the security decisions listed below, the
+  review of every file, and running the thing: install, build, lint, tests, and a manual pass through
+  the UI and the API with curl.
+
+I did not hand-write the files it produced, and I am not going to pretend otherwise. What I can say
+is that I read them, and the parts I disagreed with are listed here.
+
+## Prompts that worked
+
+Short, specific prompts with the rules spelled out gave usable output on the first try. The one that
+set up the backend:
+
+> Build a NestJS + MongoDB authentication module. Endpoints: POST /auth/sign-up, POST /auth/sign-in,
+> GET /auth/me (protected), POST /auth/sign-out. Email must be a valid email, name at least 3
+> characters, password at least 8 characters with a letter, a number and a special character.
+> Enforce the rules on the server with class-validator DTOs. Hash passwords with bcrypt. Issue a JWT
+> and protect /auth/me with a Passport JWT guard. Use a consistent error shape for every failure.
+> Add Swagger, helmet, rate limiting on the auth routes, and structured logging that never logs
+> passwords or tokens. Write e2e tests with supertest against mongodb-memory-server.
+
+Three things made the difference:
+
+1. **Naming the exact validation messages up front.** Asking for "Name must be at least 3 characters
+   long." as a literal string meant the API and the form ended up with identical copy, which is
+   normally where this kind of feature drifts.
+2. **Asking for the "why" in the security parts.** "Explain why the token version approach works"
+   produced a better implementation than "add logout", because the explanation is what let me check
+   the guard actually compares the claim on every request.
+3. **Asking for tests in the same prompt as the feature.** When I asked for tests afterwards, the
+   tests described the code that existed. Asking together produced tests that describe the
+   requirement.
+
+What worked less well: vague prompts like "make it production ready". The output was a pile of
+plausible extras (an interceptor that did nothing useful, a config module with three layers of
+indirection) that I removed.
+
+## Where Claude was wrong, and what changed
+
+- **e2e tests could not boot the app.** The config module validates the environment when `AppModule`
+  is imported, which happens before any `beforeAll` runs, so setting the test database URI inside the
+  test file was too late. Fixed by starting the in-memory MongoDB in a Jest `globalSetup` and
+  exporting the environment there, before any module loads.
+- **Password length had no upper bound.** The first version accepted any length, which quietly
+  breaks bcrypt: it only reads the first 72 bytes, so two long passwords sharing a prefix would
+  collide. The policy now caps at 72 and the front end says why.
+- **Logout was client-side only.** The first version just deleted the token in the browser, which
+  means a copy of it keeps working until it expires. Replaced with a `tokenVersion` claim checked
+  against the database on every request, and an e2e test that proves the old token is rejected after
+  sign-out.
+- **Sign-in leaked whether an email exists** through response timing, because the code skipped bcrypt
+  when the user was missing. Added a dummy comparison against a fixed hash so both paths cost the
+  same.
+- **Duplicate email was a 500 on a race.** The check-then-insert is not atomic; two simultaneous
+  sign-ups hit the unique index and the raw Mongo error surfaced. Now the duplicate-key error is
+  translated to the same 409 as the friendly check.
+- **Smaller compile and lint failures:** the health endpoint indexed a tuple with a number, an
+  interface extended Express's `Request` in a way that clashed with the logger's `id` property, and an
+  unused re-export was left in the auth service. All caught by `tsc` and ESLint, all fixed.
+
+## Decisions I made differently from what Claude suggested
+
+- **No form library and no schema library.** It suggested zod plus react-hook-form. For four fields
+  and three rules that is more moving parts than the feature, so the validation lives in
+  `frontend/src/lib/validation.ts` as plain functions with their own unit tests, and the form state is
+  three `useState` hooks.
+- **No refresh tokens.** It proposed an access token plus a rotating refresh token with a sessions
+  collection. That is the right answer for a product with long sessions; for this task it doubles the
+  surface and the tests. One short-lived access token with version-based revocation is defensible and
+  I can explain every line of it.
+- **No response envelope.** It wrapped every response in `{ data, meta }`. The API returns the
+  resource directly and uses one error shape for failures, which is less ceremony for five endpoints.
+- **Errors are one filter, not per-module handlers.** A single `AllExceptionsFilter` gives the whole
+  API the same error body, including the request id that ties it to the log line.
+- **The 409 on a duplicate email is also mapped in the front end** to the email field rather than
+  shown as a banner, because that is where the user can fix it.
+
+## What I checked by hand
+
+- `npm install`, `npm run build`, `npm run lint`, `npm run typecheck` in both workspaces.
+- 59 automated tests: 17 unit tests on the API, 19 e2e tests against a real MongoDB, 23 on the
+  front-end rules. All passing.
+- A manual pass in the browser: sign up with invalid input (each field shows its own message), sign
+  up successfully, land on "Welcome to the application.", log out, sign in with the wrong password
+  (banner, no field errors), sign in correctly, then visit `/app` with the session cleared and get
+  redirected to `/sign-in`.
+- The API with curl: sign-up, duplicate sign-up (409), invalid payloads (400 with the field
+  messages), sign-in, `/auth/me` with and without a token, sign-out, then `/auth/me` again with the
+  revoked token (401). Also confirmed the stored document contains a bcrypt hash and no plain text,
+  and that the email field has a unique index.
+- Swagger at `/docs` lists all five routes and the bearer scheme works from the UI.
+
+## Second pass: an AI-assisted audit
+
+After the first version was finished, I ran a separate review pass: Claude was asked to act as a
+senior reviewer and security auditor, verify every requirement and claim against the running code
+instead of trusting this file or the README, and fix only genuine problems. That pass is also AI
+work, so it is listed here. It confirmed the original 59 tests (17 + 19 + 23) by running them, then
+found problems the first pass and its tests had missed:
+
+- **The bcrypt fix above was incomplete.** The cap was 72 *characters*, but bcrypt's limit is 72
+  *bytes*. A password of 60 accented letters plus a suffix (72 characters, 132 bytes) was accepted,
+  and a *different* password sharing its first 72 bytes then signed in successfully: confirmed
+  against the running API. The limit is now counted in UTF-8 bytes on the server and in the form,
+  and sign-in treats an over-long password as wrong. Unit and e2e tests cover it.
+- **Oversized request bodies returned 500.** Express's body parser rejects them with a 413 before
+  Nest sees the request, and the global filter turned every non-Nest error into a 500. The filter
+  now keeps the 4xx status of such errors.
+- **The error label was inconsistent.** Guard rejections answered `"error": "UnauthorizedException"`
+  (a class name) while everything else said `"Unauthorized"`. The filter now uses the standard HTTP
+  reason phrase.
+- **Failed sign-ins logged the email address**, although the README said emails never reach the logs.
+  The log line now relies on the request id.
+- **The duplicate-email error was shown twice** (banner and field), not "rather than a banner" as
+  described above. The form now shows it on the email field only.
+- **The production config accepted the placeholder `JWT_SECRET`** from `.env.example`. The API now
+  refuses to start with it in production.
+- **A runtime dependency had a high-severity advisory** (React Router 6). It was upgraded to 7, and
+  Vitest from 2 to 5 for critical/high advisories in the test tooling. CI moved from Node 20 (end of
+  life) to Node 22, which Vitest 5 requires. Vitest 4 was tried first and rejected: on Windows, when
+  the shell reports the working directory with a lower-case drive letter (`e:\...`, as Git Bash and
+  VS Code terminals can), it loaded its runner twice and every front-end suite failed. Vitest 5 does
+  not.
+- **Tests that were missing:** route guards, session restore, logout and the sign-in flow in the
+  browser app (jsdom + Testing Library), expired tokens, malformed and oversized bodies, the rate
+  limit, and startup environment validation. Focus now moves to the first invalid field when a form
+  is submitted with errors.
+
+What the audit pass actually ran: `npm ci`, ESLint and `tsc` for both workspaces, all test suites
+(83 tests: 25 API unit, 24 API e2e, 34 front end), both production builds, and the API built in
+production mode against a throwaway MongoDB, exercised with curl: sign-up, duplicate, invalid
+email/name/password, sign-in right and wrong, `/auth/me` without, with an invalid and with a valid
+token, sign-out revoking every earlier token, NoSQL operator payloads (400), malformed and oversized
+bodies, the 429 after repeated sign-ins, CORS for an unlisted origin, the stored document (bcrypt
+hash, unique email index), and the logs (no passwords, tokens or emails). It did not drive a real
+browser; the front end was verified through the jsdom tests and the Vite dev-server proxy.
+
+## What I would do differently
+
+- **Start with the test harness.** The config-loading problem cost me a debugging cycle that a
+  global setup written first would have avoided.
+- **Write the shared rules once and generate from them.** The password rules exist twice, in
+  TypeScript on both sides, and I kept them in sync by hand. A small shared package, or generating
+  the client rules from the OpenAPI schema, would remove that class of mistake.
+- **Add the rate-limit e2e test.** I first verified the 429 by hand only; the audit pass below added
+  the test, so a change to the throttle configuration can no longer silently disable it.
+- **Dockerize the API and the front end** rather than only MongoDB in `docker-compose.yml`. It would
+  make "run it" a single command for a reviewer.
+
+If you are reading this to decide whether to hire me: the code is Claude's typing, the judgement
+about what to keep is mine, and the list above is the part I would want to be asked about in an
+interview.

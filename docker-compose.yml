@@ -1,0 +1,14 @@
+# Local MongoDB for development. The API defaults to
+# mongodb://127.0.0.1:27017/easygenerator_auth, which matches this service.
+services:
+  mongo:
+    image: mongo:7
+    container_name: easygenerator-auth-mongo
+    restart: unless-stopped
+    ports:
+      - '27017:27017'
+    volumes:
+      - mongo-data:/data/db
+
+volumes:
+  mongo-data:
