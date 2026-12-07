@@ -1,0 +1,12 @@
+# Never upload local secrets or build output from a CLI deploy.
+.env
+.env.*
+**/.env
+**/.env.*
+!**/.env.example
+.vercel
+node_modules
+**/node_modules
+**/dist
+coverage
+**/coverage
