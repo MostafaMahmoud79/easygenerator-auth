@@ -259,16 +259,24 @@ describe('Authentication (e2e)', () => {
 
   // Keep this block last: it exhausts the sign-in rate limit for the suite.
   describe('rate limiting', () => {
-    it('answers repeated sign-in attempts with 429', async () => {
-      let lastStatus = 0;
-      for (let attempt = 0; attempt < 25 && lastStatus !== 429; attempt += 1) {
-        const response = await api()
+    it('answers repeated sign-in attempts with 429 in the standard error shape', async () => {
+      let last: request.Response | undefined;
+      for (let attempt = 0; attempt < 25 && last?.status !== 429; attempt += 1) {
+        last = await api()
           .post('/api/v1/auth/sign-in')
           .send({ email: 'brute-force@example.com', password: 'Guess1!x' });
-        lastStatus = response.status;
       }
 
-      expect(lastStatus).toBe(429);
+      expect(last?.status).toBe(429);
+      expect(last?.body).toMatchObject({
+        statusCode: 429,
+        error: 'Too Many Requests',
+        message: 'Too many attempts, please try again later.',
+        path: '/api/v1/auth/sign-in',
+      });
+      // No internal class name in the body, and the client still learns when to retry.
+      expect(JSON.stringify(last?.body)).not.toContain('ThrottlerException');
+      expect(Number(last?.headers['retry-after'])).toBeGreaterThan(0);
     });
   });
 });

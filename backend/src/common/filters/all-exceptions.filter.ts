@@ -6,8 +6,12 @@ import {
   HttpStatus,
   Logger,
 } from '@nestjs/common';
+import { ThrottlerException } from '@nestjs/throttler';
 import type { Request, Response } from 'express';
 import { STATUS_CODES } from 'node:http';
+
+/** Shown for every rate-limited route instead of the throttler's internal message. */
+export const TOO_MANY_REQUESTS_MESSAGE = 'Too many attempts, please try again later.';
 
 interface ErrorResponseBody {
   statusCode: number;
@@ -78,6 +82,13 @@ export class AllExceptionsFilter implements ExceptionFilter {
     // "Unauthorized", "Payload Too Large"...: the same label whichever layer
     // raised the error, instead of a class name such as "UnauthorizedException".
     const reasonPhrase = STATUS_CODES[status] ?? 'Error';
+
+    // The throttler's own message is "ThrottlerException: Too Many Requests",
+    // which exposes a class name. The 429 status and the Retry-After header
+    // set by the guard are left untouched.
+    if (exception instanceof ThrottlerException) {
+      return { message: TOO_MANY_REQUESTS_MESSAGE, error: reasonPhrase };
+    }
 
     if (exception instanceof HttpException) {
       const payload = exception.getResponse();

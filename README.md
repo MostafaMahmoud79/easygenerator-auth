@@ -96,7 +96,9 @@ npm run typecheck
 
 - Passwords hashed with bcrypt (cost 12) and never returned by the API.
 - Short-lived JWTs; signing out invalidates every token issued before it.
-- The same error for an unknown email and a wrong password, so accounts cannot be discovered.
+- Sign-up deliberately reveals that an email is taken (409) so the user gets a clear error, which is
+  a known and accepted account-enumeration vector, while sign-in answers an unknown email and a
+  wrong password identically.
 - Strict server-side validation; unknown fields are rejected.
 - Rate limiting on sign-up and sign-in, security headers (CSP, HSTS, frame blocking), CORS allowlist.
 - API responses are sent with `Cache-Control: no-store`, so tokens and profiles are never cached.
