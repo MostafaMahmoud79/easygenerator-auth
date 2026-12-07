@@ -41,5 +41,9 @@ describe('serverless handler', () => {
     });
     // Nothing about the configuration leaks to the caller.
     expect(body).not.toContain('MONGODB_URI');
+
+    // A request object without a URL still gets a well-formed body.
+    await handler({} as IncomingMessage, response);
+    expect(JSON.parse(body)).toMatchObject({ statusCode: 503, path: '' });
   });
 });

@@ -100,6 +100,14 @@ describe('AuthService', () => {
 
       await expect(service.signUp(dto)).rejects.toBeInstanceOf(ConflictException);
     });
+
+    it('lets any other database error through unchanged', async () => {
+      const outage = new Error('connection reset');
+      usersService.findByEmail.mockResolvedValue(null);
+      usersService.create.mockRejectedValue(outage);
+
+      await expect(service.signUp(dto)).rejects.toBe(outage);
+    });
   });
 
   describe('signIn', () => {
@@ -143,6 +151,19 @@ describe('AuthService', () => {
       expect(result.accessToken).toBe('signed.jwt.token');
       expect(usersService.recordSignIn).toHaveBeenCalledWith(USER_ID);
     });
+
+    it('signs tokens with version 0 for users saved before token versions existed', async () => {
+      usersService.findByEmailWithPassword.mockResolvedValue(
+        buildUser({ passwordHash, tokenVersion: undefined }),
+      );
+
+      await service.signIn({ email: 'mostafa@example.com', password: 'Str0ng!Pass' });
+
+      expect(jwtService.sign).toHaveBeenCalledWith(
+        expect.objectContaining({ ver: 0 }),
+        expect.anything(),
+      );
+    });
   });
 
   describe('signOut', () => {
@@ -150,6 +171,25 @@ describe('AuthService', () => {
       await service.signOut(USER_ID);
 
       expect(usersService.revokeAllTokens).toHaveBeenCalledWith(USER_ID);
+    });
+  });
+
+  describe('getProfile', () => {
+    it('returns the public profile, without the password hash', async () => {
+      usersService.findById.mockResolvedValue(buildUser({ passwordHash }));
+
+      await expect(service.getProfile(USER_ID)).resolves.toEqual({
+        id: USER_ID,
+        email: 'mostafa@example.com',
+        name: 'Mostafa Mahmoud',
+        createdAt: '2026-12-07T10:00:00.000Z',
+      });
+    });
+
+    it('rejects a valid token whose user no longer exists', async () => {
+      usersService.findById.mockResolvedValue(null);
+
+      await expect(service.getProfile(USER_ID)).rejects.toBeInstanceOf(UnauthorizedException);
     });
   });
 });

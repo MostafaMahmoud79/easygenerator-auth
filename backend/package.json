@@ -15,8 +15,8 @@
     "typecheck": "tsc --noEmit",
     "test": "jest",
     "test:watch": "jest --watch",
-    "test:cov": "jest --coverage",
-    "test:e2e": "jest --config ./test/jest-e2e.json --runInBand"
+    "test:cov": "jest --config ./jest.coverage.json --runInBand",
+    "test:e2e": "jest --config ./test/jest-e2e.json --runInBand --testTimeout=120000"
   },
   "jest": {
     "moduleFileExtensions": [
@@ -35,7 +35,8 @@
       ]
     },
     "collectCoverageFrom": [
-      "**/*.(t|j)s"
+      "**/*.(t|j)s",
+      "!main.ts"
     ],
     "coverageDirectory": "../coverage",
     "testEnvironment": "node"

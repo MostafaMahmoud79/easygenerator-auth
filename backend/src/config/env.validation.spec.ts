@@ -64,4 +64,10 @@ describe('validateEnvironment', () => {
       validateEnvironment({ JWT_SECRET: STRONG_SECRET, MONGODB_DB_NAME: 'bad/name' }),
     ).toThrow('MONGODB_DB_NAME may only contain');
   });
+
+  it('rejects a port that is not a number', () => {
+    expect(() => validateEnvironment({ JWT_SECRET: STRONG_SECRET, PORT: 'eighty' })).toThrow(
+      'PORT must be a number',
+    );
+  });
 });

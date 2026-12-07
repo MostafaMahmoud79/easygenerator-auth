@@ -137,6 +137,25 @@ describe('Authentication (e2e)', () => {
         .expect(400);
     });
 
+    it('rejects fields of the wrong type instead of coercing them', async () => {
+      const response = await api()
+        .post('/api/v1/auth/sign-up')
+        .send({ email: 12345, name: ['Mostafa'], password: VALID_SIGN_UP.password })
+        .expect(400);
+
+      expect(response.body.message).toEqual(
+        expect.arrayContaining([
+          'Email must be a valid email address.',
+          expect.stringContaining('Name'),
+        ]),
+      );
+
+      await api()
+        .post('/api/v1/auth/sign-in')
+        .send({ email: { $ne: null }, password: VALID_SIGN_UP.password })
+        .expect(400);
+    });
+
     it('rejects unknown fields instead of silently ignoring them', async () => {
       const response = await api()
         .post('/api/v1/auth/sign-up')

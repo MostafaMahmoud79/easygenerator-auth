@@ -1,4 +1,5 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
+import type { INestApplication } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { Logger } from 'nestjs-pino';
 import { configureApp } from './app.setup';
@@ -11,6 +12,7 @@ type RequestListener = (request: IncomingMessage, response: ServerResponse) => v
  * and reused by every request after it (including its MongoDB connection).
  */
 let listener: Promise<RequestListener> | undefined;
+let startedApp: INestApplication | undefined;
 
 async function createListener(): Promise<RequestListener> {
   // Imported here, not at the top: the module validates the environment as it
@@ -23,8 +25,20 @@ async function createListener(): Promise<RequestListener> {
   configureApp(app);
   setupSwagger(app);
   await app.init();
+  startedApp = app;
   const expressApp: RequestListener = app.getHttpAdapter().getInstance();
   return expressApp;
+}
+
+/**
+ * Closes the cached app (database connection, timers). Vercel freezes idle
+ * instances instead of stopping them, so this is for tests and local tooling.
+ */
+export async function closeServerlessApp(): Promise<void> {
+  const app = startedApp;
+  startedApp = undefined;
+  listener = undefined;
+  await app?.close();
 }
 
 /** Vercel entry point: same app, same pipes and filters as `main.ts`, without `listen()`. */
