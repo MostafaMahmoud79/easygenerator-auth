@@ -7,14 +7,22 @@ import { Alert } from '../components/Alert';
 import { TextField } from '../components/TextField';
 import { hasErrors, validateSignInField, validateSignInForm } from '../lib/validation';
 import type { FieldErrors, SignInValues } from '../lib/validation';
+import { AuthLayout } from '../components/AuthLayout';
+import { useFormDraft } from '../lib/useFormDraft';
 
+const PERSISTED_FIELDS = ['email'] as const;
 const INITIAL_VALUES: SignInValues = { email: '', password: '' };
 
 export function SignInPage() {
   const { signIn } = useAuth();
   const navigate = useNavigate();
 
-  const [values, setValues] = useState<SignInValues>(INITIAL_VALUES);
+  // The email survives a refresh; the password is never stored.
+  const [values, setValues, clearDraft] = useFormDraft<SignInValues>(
+    'sign-in',
+    INITIAL_VALUES,
+    PERSISTED_FIELDS,
+  );
   const [errors, setErrors] = useState<FieldErrors<keyof SignInValues>>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -51,6 +59,7 @@ export function SignInPage() {
 
     try {
       await signIn({ email: values.email.trim(), password: values.password });
+      clearDraft();
       navigate('/app', { replace: true });
     } catch (error) {
       setFormError(describeError(error));
@@ -60,52 +69,58 @@ export function SignInPage() {
   };
 
   return (
-    <div className="auth-layout">
-      <main className="auth-card">
-        <header className="auth-card__header">
-          <p className="auth-card__eyebrow">Welcome back</p>
-          <h1 className="auth-card__title">Sign in</h1>
-          <p className="auth-card__subtitle">Use the email and password you signed up with.</p>
-        </header>
+    <AuthLayout title="Sign in">
+      <header className="auth-card__header">
+        <p className="auth-card__eyebrow">Welcome back</p>
+        <h1 className="auth-card__title">Sign in</h1>
+        <p className="auth-card__subtitle">Use the email and password you signed up with.</p>
+      </header>
 
-        {formError ? <Alert>{formError}</Alert> : null}
+      {formError ? <Alert>{formError}</Alert> : null}
 
-        <form className="form" onSubmit={handleSubmit} noValidate>
-          <TextField
-            id="email"
-            label="Email"
-            type="email"
-            value={values.email}
-            onChange={handleChange('email')}
-            onBlur={handleBlur('email')}
-            error={errors.email}
-            autoComplete="email"
-            placeholder="you@example.com"
-            disabled={submitting}
-          />
+      <form className="form" onSubmit={handleSubmit} noValidate>
+        <TextField
+          id="email"
+          label="Email"
+          type="email"
+          value={values.email}
+          onChange={handleChange('email')}
+          onBlur={handleBlur('email')}
+          error={errors.email}
+          autoComplete="email"
+          placeholder="you@example.com"
+          disabled={submitting}
+        />
 
-          <TextField
-            id="password"
-            label="Password"
-            type="password"
-            value={values.password}
-            onChange={handleChange('password')}
-            onBlur={handleBlur('password')}
-            error={errors.password}
-            autoComplete="current-password"
-            placeholder="Your password"
-            disabled={submitting}
-          />
+        <TextField
+          id="password"
+          label="Password"
+          type="password"
+          value={values.password}
+          onChange={handleChange('password')}
+          onBlur={handleBlur('password')}
+          error={errors.password}
+          autoComplete="current-password"
+          revealable
+          placeholder="Your password"
+          disabled={submitting}
+        />
 
-          <button className="button" type="submit" disabled={submitting}>
-            {submitting ? 'Signing in…' : 'Sign in'}
-          </button>
-        </form>
+        <button className="button" type="submit" disabled={submitting} aria-busy={submitting}>
+          {submitting ? (
+            <>
+              <span className="button__spinner" aria-hidden="true" />
+              Signing in…
+            </>
+          ) : (
+            'Sign in'
+          )}
+        </button>
+      </form>
 
-        <p className="auth-card__footer">
-          New here? <Link to="/sign-up">Create an account</Link>
-        </p>
-      </main>
-    </div>
+      <p className="auth-card__footer">
+        New here? <Link to="/sign-up">Create an account</Link>
+      </p>
+    </AuthLayout>
   );
 }

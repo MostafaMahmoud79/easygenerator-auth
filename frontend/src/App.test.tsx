@@ -41,6 +41,7 @@ function renderAt(path: string) {
 describe('App routing and session', () => {
   beforeEach(() => {
     window.localStorage.clear();
+    window.sessionStorage.clear();
   });
 
   afterEach(() => {
@@ -185,5 +186,97 @@ describe('App routing and session', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Create account' }));
 
     expect(document.activeElement).toBe(screen.getByLabelText('Name'));
+  });
+
+  it('hides the password by default and lets the user show and hide it', async () => {
+    mockApi({});
+
+    renderAt('/sign-in');
+    const passwordInput = await screen.findByLabelText('Password');
+    expect(passwordInput.getAttribute('type')).toBe('password');
+
+    const toggle = screen.getByRole('button', { name: 'Show password' });
+    expect(toggle.getAttribute('aria-pressed')).toBe('false');
+
+    fireEvent.click(toggle);
+    expect(passwordInput.getAttribute('type')).toBe('text');
+    expect(screen.getByRole('button', { name: 'Hide password' }).getAttribute('aria-pressed')).toBe(
+      'true',
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Hide password' }));
+    expect(passwordInput.getAttribute('type')).toBe('password');
+  });
+
+  it('masks a revealed password again while the form submits', async () => {
+    let answer: (response: Response) => void = () => undefined;
+    // The sign-in request stays pending until the test answers it.
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(
+        () =>
+          new Promise<Response>((resolve) => {
+            answer = resolve;
+          }),
+      ),
+    );
+
+    renderAt('/sign-in');
+    fireEvent.change(await screen.findByLabelText('Email'), {
+      target: { value: 'mostafa@example.com' },
+    });
+    const passwordInput = screen.getByLabelText('Password');
+    fireEvent.change(passwordInput, { target: { value: 'Str0ng!Pass' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Show password' }));
+    expect(passwordInput.getAttribute('type')).toBe('text');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Sign in' }));
+    await waitFor(() => expect(passwordInput.getAttribute('type')).toBe('password'));
+
+    answer(jsonResponse(401, { statusCode: 401, message: 'Invalid email or password.' }));
+    expect(await screen.findByText('Invalid email or password.')).toBeTruthy();
+  });
+
+  it('keeps the typed name and email after a refresh, but never the password', async () => {
+    mockApi({});
+
+    const firstVisit = renderAt('/sign-up');
+    fireEvent.change(await screen.findByLabelText('Name'), {
+      target: { value: 'Mostafa Mahmoud' },
+    });
+    fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'mostafa@example.com' } });
+    fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'Str0ng!Pass' } });
+    firstVisit.unmount();
+
+    // A fresh render stands in for the page reload.
+    renderAt('/sign-up');
+    expect((await screen.findByLabelText<HTMLInputElement>('Name')).value).toBe('Mostafa Mahmoud');
+    expect(screen.getByLabelText<HTMLInputElement>('Email').value).toBe('mostafa@example.com');
+    expect(screen.getByLabelText<HTMLInputElement>('Password').value).toBe('');
+    expect(JSON.stringify({ ...window.sessionStorage })).not.toContain('Str0ng!Pass');
+  });
+
+  it('forgets the draft once sign-in succeeds', async () => {
+    mockApi({
+      'POST /api/v1/auth/sign-in': () =>
+        jsonResponse(200, {
+          accessToken: 'fresh.jwt.token',
+          tokenType: 'Bearer',
+          expiresIn: 3600,
+          user: PROFILE,
+        }),
+    });
+
+    renderAt('/sign-in');
+    fireEvent.change(await screen.findByLabelText('Email'), {
+      target: { value: 'mostafa@example.com' },
+    });
+    fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'Str0ng!Pass' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Sign in' }));
+
+    expect(
+      await screen.findByRole('heading', { name: 'Welcome to the application.' }),
+    ).toBeTruthy();
+    expect(window.sessionStorage.length).toBe(0);
   });
 });

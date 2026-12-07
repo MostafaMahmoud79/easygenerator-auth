@@ -1,0 +1,28 @@
+# Auth Module
+
+> A full-stack authentication module: sign up, sign in and a protected application page. React + TypeScript front end, NestJS + MongoDB API. Built by Mostafa Mahmoud for the Easygenerator full stack technical assessment. It is a demo project, not an official Easygenerator product.
+
+## Pages
+
+- [Sign in](https://easygenerator-auth.vercel.app/sign-in): email and password sign-in.
+- [Sign up](https://easygenerator-auth.vercel.app/sign-up): create an account (name, email, password).
+- /app: the protected "Welcome to the application." page; requires a session.
+
+## API
+
+- [Interactive API docs (Swagger)](https://easygenerator-auth.vercel.app/docs)
+- [OpenAPI document](https://easygenerator-auth.vercel.app/docs-json)
+- POST /api/v1/auth/sign-up: create an account, returns a JWT access token.
+- POST /api/v1/auth/sign-in: exchange email and password for a JWT.
+- GET /api/v1/auth/me: the signed-in user (requires `Authorization: Bearer <token>`).
+- POST /api/v1/auth/sign-out: revokes every token issued to the user.
+- GET /api/v1/health: API and database status.
+
+## Rules
+
+- Email must be valid; name at least 3 characters; password at least 8 characters (at most 72 bytes) with a letter, a number and a special character.
+- Errors share one JSON shape: statusCode, error, message, path, timestamp, requestId.
+
+## Source
+
+- [GitHub repository](https://github.com/MostafaMahmoud79/easygenerator-auth): README, architecture, security decisions and AI usage notes (AI.md).

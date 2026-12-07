@@ -44,9 +44,53 @@ body {
 
 .auth-layout {
   min-height: 100vh;
-  display: grid;
-  place-items: center;
-  padding: 40px 16px;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  padding: 32px 16px;
+}
+
+.site-header,
+.site-footer {
+  width: 100%;
+  max-width: 440px;
+  text-align: center;
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--text);
+}
+
+.site-footer p {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--muted);
+}
+
+.site-footer a {
+  color: var(--muted);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.site-footer a:hover {
+  color: var(--primary);
+}
+
+a:focus-visible {
+  outline: 3px solid rgba(47, 91, 255, 0.35);
+  outline-offset: 2px;
+  border-radius: 4px;
 }
 
 .auth-card {
@@ -128,7 +172,7 @@ body {
 .field__input {
   width: 100%;
   padding: 11px 13px;
-  font-size: 15px;
+  font-size: 16px;
   color: var(--text);
   background: #fff;
   border: 1px solid var(--border);
@@ -159,6 +203,60 @@ body {
 .field__input:disabled {
   background: #f4f5f8;
   color: var(--muted);
+}
+
+.field__control {
+  position: relative;
+}
+
+.field__input--with-action {
+  padding-right: 48px;
+}
+
+/* Hide the browsers' own reveal buttons so only ours shows. */
+.field__input::-ms-reveal,
+.field__input::-ms-clear {
+  display: none;
+}
+
+.field__action {
+  position: absolute;
+  top: 50%;
+  right: 4px;
+  transform: translateY(-50%);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  color: var(--muted);
+  background: transparent;
+  border: 0;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.field__action:hover:not(:disabled) {
+  color: var(--text);
+  background: #f2f4f9;
+}
+
+.field__action:focus-visible {
+  outline: 3px solid rgba(47, 91, 255, 0.35);
+  outline-offset: -2px;
+}
+
+.field__action:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.field__warning {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 500;
+  color: #b54708;
 }
 
 .field__hint {
@@ -212,8 +310,13 @@ body {
 
 .button {
   margin-top: 4px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
   width: 100%;
   padding: 12px 16px;
+  min-height: 46px;
   font-size: 15px;
   font-weight: 600;
   color: #fff;
@@ -242,6 +345,15 @@ body {
 .button:focus-visible {
   outline: 3px solid rgba(47, 91, 255, 0.35);
   outline-offset: 2px;
+}
+
+.button__spinner {
+  width: 16px;
+  height: 16px;
+  border: 2px solid rgba(255, 255, 255, 0.4);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
 }
 
 .button--secondary {
@@ -309,8 +421,27 @@ body {
 }
 
 .session-loader {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
   font-size: 14px;
   color: var(--muted);
+}
+
+.spinner {
+  width: 16px;
+  height: 16px;
+  border: 2px solid var(--border);
+  border-top-color: var(--primary);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 .visually-hidden {
@@ -325,9 +456,26 @@ body {
   border: 0;
 }
 
+/* Long emails and names wrap instead of pushing the card wider than the screen. */
+.auth-card__subtitle,
+.details__row dd {
+  overflow-wrap: anywhere;
+}
+
+.details__row dd {
+  text-align: right;
+}
+
 @media (max-width: 480px) {
+  .auth-layout {
+    justify-content: flex-start;
+    gap: 16px;
+    padding: 20px 12px;
+  }
+
   .auth-card {
     padding: 28px 22px 22px;
+    border-radius: 14px;
   }
 
   .auth-card__title {
@@ -339,8 +487,36 @@ body {
   }
 }
 
+/* Very narrow phones: label above value. */
+@media (max-width: 360px) {
+  .details__row {
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .details__row dd {
+    text-align: left;
+  }
+}
+
+/* Large screens: a little more room inside the card. */
+@media (min-width: 1024px) {
+  .auth-card {
+    padding: 40px 40px 32px;
+  }
+}
+
+/* Phones in landscape: keep the form reachable without centring off-screen. */
+@media (max-height: 560px) and (orientation: landscape) {
+  .auth-layout {
+    justify-content: flex-start;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   * {
     transition: none !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
   }
 }

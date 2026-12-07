@@ -2,11 +2,63 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="description" content="Sign up and sign in to the application." />
-    <title>Easygenerator Auth</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Auth Module · Secure sign up and sign in</title>
+    <meta
+      name="description"
+      content="A full-stack authentication module: sign up, sign in and a protected page, with server-side validation, bcrypt hashing and JWT sessions. React, NestJS and MongoDB."
+    />
+    <meta name="author" content="Mostafa Mahmoud" />
+    <meta name="theme-color" content="#2f5bff" />
+    <meta name="color-scheme" content="light" />
+    <link rel="canonical" href="https://easygenerator-auth.vercel.app/" />
+
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/icons/favicon-32.png" sizes="32x32" type="image/png" />
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
+
+    <!-- Share previews (Open Graph: LinkedIn, Facebook, WhatsApp, Slack...) -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Auth Module" />
+    <meta property="og:title" content="Auth Module · Secure sign up and sign in" />
+    <meta
+      property="og:description"
+      content="Full-stack authentication with React, NestJS and MongoDB: validation on both sides, bcrypt, JWT with server-side sign-out, rate limiting."
+    />
+    <meta property="og:url" content="https://easygenerator-auth.vercel.app/" />
+    <meta property="og:image" content="https://easygenerator-auth.vercel.app/og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="Auth Module: secure sign up and sign in with React, NestJS and MongoDB"
+    />
+
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Auth Module · Secure sign up and sign in" />
+    <meta
+      name="twitter:description"
+      content="Full-stack authentication with React, NestJS and MongoDB."
+    />
+    <meta name="twitter:image" content="https://easygenerator-auth.vercel.app/og-image.png" />
+
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "name": "Auth Module",
+        "url": "https://easygenerator-auth.vercel.app/",
+        "applicationCategory": "SecurityApplication",
+        "operatingSystem": "Any",
+        "description": "Full-stack authentication module built with React, NestJS and MongoDB.",
+        "author": { "@type": "Person", "name": "Mostafa Mahmoud" },
+        "codeRepository": "https://github.com/MostafaMahmoud79/easygenerator-auth"
+      }
+    </script>
   </head>
   <body>
+    <noscript>This application needs JavaScript to run.</noscript>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
