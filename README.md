@@ -79,18 +79,23 @@ character, at most 72 bytes (bcrypt's limit).
 
 ```bash
 npm test          # all suites
+npm run test:cov  # same suites with coverage; fails below 100%
 npm run lint
 npm run typecheck
+npm run format:check
 ```
 
-98 automated tests, all run in CI on every push:
+201 automated tests with **100% coverage** (statements, branches, functions and lines) on both the
+API and the front end. CI runs them on every push and fails if coverage drops.
 
-- **29 API unit tests**: password policy, auth service, startup configuration, serverless entry.
-- **24 API end-to-end tests** over real HTTP against an in-memory MongoDB: every validation rule,
-  duplicate email, bad or revoked tokens, oversized bodies and rate limiting.
-- **45 front-end tests**: validation rules, token expiry parsing, plus the real app rendered with a
-  mocked API (route guards, session restore and expiry, sign in/out across tabs, error messages,
-  password toggle, refresh-safe drafts).
+- **83 API unit tests**: password policy, auth service and controller, JWT strategy, error filter,
+  configuration and logging, serverless entry.
+- **28 API end-to-end tests** over real HTTP against an in-memory MongoDB: every validation rule,
+  duplicate email, bad or revoked tokens, oversized bodies, rate limiting, `no-store` caching, and
+  the serverless handler serving health and API docs.
+- **90 front-end tests**: validation rules, token expiry, the API client, the auth provider (storage
+  failures, expiry, other tabs), each page, plus the real app rendered with a mocked API (route
+  guards, session restore, error messages, password toggle, refresh-safe drafts).
 
 ## Security
 

@@ -16,6 +16,8 @@ npm run dev                 # API on :3000, web on :5173 (Vite proxies /api)
 npm run lint
 npm run typecheck
 npm test                    # API unit + API e2e (in-memory MongoDB) + front end (Vitest)
+npm run test:cov            # same suites with coverage; both sides fail below 100%
+npm run format:check        # Prettier, also run in CI
 npm run build               # backend/dist + frontend/dist
 ```
 
@@ -24,7 +26,8 @@ Single suites: `npm run test --workspace backend`, `npm run test:e2e --workspace
 
 ## Rules for changes
 
-- Run lint, typecheck and the affected tests before calling a change done. CI runs all of them.
+- Run lint, typecheck and the affected tests before calling a change done. CI runs all of them,
+  with coverage: new code needs tests for every branch, and dead code is deleted, not tested.
 - Validation rules live twice and must stay identical:
   `backend/src/common/constants/password-policy.ts` and `frontend/src/lib/validation.ts`
   (messages included). Change both, and the tests on both sides.

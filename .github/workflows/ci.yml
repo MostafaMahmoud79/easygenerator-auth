@@ -7,7 +7,7 @@ on:
 
 jobs:
   backend:
-    name: Backend (lint, build, tests)
+    name: Backend (format, lint, build, tests + coverage)
     runs-on: ubuntu-latest
     env:
       # mongodb-memory-server downloads this mongod binary for the e2e tests.
@@ -19,13 +19,14 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - run: npm run format:check
       - run: npm run lint --workspace backend
       - run: npm run build --workspace backend
-      - run: npm run test --workspace backend
-      - run: npm run test:e2e --workspace backend
+      # Unit and e2e suites in one run, failing below 100% coverage.
+      - run: npm run test:cov --workspace backend
 
   frontend:
-    name: Frontend (lint, typecheck, tests, build)
+    name: Frontend (lint, typecheck, tests + coverage, build)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -36,5 +37,5 @@ jobs:
       - run: npm ci
       - run: npm run lint --workspace frontend
       - run: npm run typecheck --workspace frontend
-      - run: npm run test --workspace frontend
+      - run: npm run test:cov --workspace frontend
       - run: npm run build --workspace frontend

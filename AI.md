@@ -176,8 +176,29 @@ along the way:
   scaled to Nunito's measured metrics, so text does not jump when the font arrives.
 
 This time a real browser drove the UI (headless Edge, desktop and mobile sizes), which is also where
-the README screenshots come from. Final state: 98 automated tests (29 API unit, 24 API e2e, 45 front
-end), lint and type checks clean, CI green, deployed on Vercel.
+the README screenshots come from. At the end of this pass: 98 automated tests (29 API unit, 24 API
+e2e, 45 front end), lint and type checks clean, CI green, deployed on Vercel.
+
+## Fourth pass: full coverage
+
+I asked for every line and branch to be tested, and for CI to enforce it. Unit and e2e runs are
+merged into one coverage report on the API, and both sides now fail below 100%. Chasing the last
+branches was useful mostly for what it removed:
+
+- **Dead code.** An unused `hint` prop on the text field, an abort check that an earlier guard already
+  covered, a `clearSession(ended)` flag that was always `true`, and a "first invalid field" check that
+  could not fail. Each was deleted rather than tested.
+- **Untestable shape.** The logger options were an inline factory in the module; extracted into
+  `logger.options.ts` so redaction and request ids have their own test.
+- **A leak the tests found.** The serverless e2e suite hung because the cached app kept its MongoDB
+  connection open. `closeServerlessApp()` now closes it.
+- **Two accuracy fixes.** The README claimed sign-up and sign-in never reveal whether an email
+  exists; sign-up does (409), on purpose, and the README now says so. The 429 body showed the
+  library's internal message; it is now "Too many attempts, please try again later.", with the
+  status and `Retry-After` header unchanged.
+
+Final state: 201 automated tests (83 API unit, 28 API e2e, 90 front end), 100% coverage on both
+sides, lint, type and format checks clean.
 
 ## What I would do differently
 
