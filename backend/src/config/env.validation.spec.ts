@@ -55,4 +55,13 @@ describe('validateEnvironment', () => {
       ).toThrow('TRUST_PROXY_HOPS must be a whole number');
     }
   });
+
+  it('accepts a plain database name and rejects one with unsafe characters', () => {
+    expect(() =>
+      validateEnvironment({ JWT_SECRET: STRONG_SECRET, MONGODB_DB_NAME: 'easygenerator_auth' }),
+    ).not.toThrow();
+    expect(() =>
+      validateEnvironment({ JWT_SECRET: STRONG_SECRET, MONGODB_DB_NAME: 'bad/name' }),
+    ).toThrow('MONGODB_DB_NAME may only contain');
+  });
 });

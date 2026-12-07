@@ -45,5 +45,5 @@ Single suites: `npm run test --workspace backend`, `npm run test:e2e --workspace
 
 `vercel.json` builds both workspaces, rewrites `/api/*` and `/docs*` to the function and everything
 else to the SPA, and sets the security headers for static pages. Production env vars on Vercel:
-`MONGODB_URI`, `JWT_SECRET`, `TRUST_PROXY_HOPS=1`, `CORS_ORIGINS`, `LOG_PRETTY=false`. Pushes to
+`MONGODB_URI` (from the MongoDB Atlas integration), `MONGODB_DB_NAME`, `JWT_SECRET`, `TRUST_PROXY_HOPS=1`, `CORS_ORIGINS`, `LOG_PRETTY=false`. Pushes to
 `main` deploy automatically.

@@ -74,6 +74,7 @@ import { UsersModule } from './users/users.module';
       inject: [ConfigService],
       useFactory: (configService: ConfigService) => ({
         uri: configService.getOrThrow<string>('mongodbUri'),
+        dbName: configService.get<string>('mongodbDbName'),
         serverSelectionTimeoutMS: 5_000,
       }),
     }),

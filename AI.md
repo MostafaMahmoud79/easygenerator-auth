@@ -170,7 +170,7 @@ along the way:
   keeps the Content Security Policy at `'self'`.
 
 This time a real browser drove the UI (headless Edge, desktop and mobile sizes), which is also where
-the README screenshots come from. Final state: 90 automated tests (28 API unit, 24 API e2e, 38 front
+the README screenshots come from. Final state: 91 automated tests (29 API unit, 24 API e2e, 38 front
 end), lint and type checks clean, CI green, deployed on Vercel.
 
 ## What I would do differently

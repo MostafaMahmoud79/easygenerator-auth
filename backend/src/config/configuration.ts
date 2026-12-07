@@ -15,6 +15,8 @@ export interface AppConfiguration {
    */
   trustProxyHops: number;
   mongodbUri: string;
+  /** Database name when the URI does not carry one (hosted URIs often do not). */
+  mongodbDbName?: string;
   jwt: {
     secret: string;
     expiresInSeconds: number;
@@ -58,6 +60,7 @@ export default (): AppConfiguration => {
     corsOrigins: parseList(process.env.CORS_ORIGINS, ['http://localhost:5173']),
     trustProxyHops: parseNumber(process.env.TRUST_PROXY_HOPS, 0),
     mongodbUri: process.env.MONGODB_URI ?? 'mongodb://127.0.0.1:27017/easygenerator_auth',
+    mongodbDbName: process.env.MONGODB_DB_NAME || undefined,
     jwt: {
       secret: process.env.JWT_SECRET ?? '',
       expiresInSeconds: parseNumber(process.env.JWT_EXPIRES_IN_SECONDS, 3600),

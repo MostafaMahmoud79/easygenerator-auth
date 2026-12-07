@@ -34,6 +34,11 @@ export function validateEnvironment(config: Record<string, unknown>): Record<str
     errors.push('MONGODB_URI is required in production');
   }
 
+  const dbName = config.MONGODB_DB_NAME;
+  if (dbName !== undefined && dbName !== '' && !/^[A-Za-z0-9_-]{1,38}$/.test(String(dbName))) {
+    errors.push('MONGODB_DB_NAME may only contain letters, digits, _ and - (at most 38)');
+  }
+
   const trustProxyHops = config.TRUST_PROXY_HOPS;
   if (
     trustProxyHops !== undefined &&

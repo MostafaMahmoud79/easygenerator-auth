@@ -81,9 +81,9 @@ npm run lint
 npm run typecheck
 ```
 
-90 automated tests, all run in CI on every push:
+91 automated tests, all run in CI on every push:
 
-- **28 API unit tests**: password policy, auth service, startup configuration, serverless entry.
+- **29 API unit tests**: password policy, auth service, startup configuration, serverless entry.
 - **24 API end-to-end tests** over real HTTP against an in-memory MongoDB: every validation rule,
   duplicate email, bad or revoked tokens, oversized bodies and rate limiting.
 - **38 front-end tests**: validation rules, plus the real app rendered with a mocked API (route
