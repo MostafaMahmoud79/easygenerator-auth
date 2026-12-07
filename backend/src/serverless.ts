@@ -1,7 +1,6 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { NestFactory } from '@nestjs/core';
 import { Logger } from 'nestjs-pino';
-import { AppModule } from './app.module';
 import { configureApp } from './app.setup';
 import { setupSwagger } from './swagger';
 
@@ -14,7 +13,12 @@ type RequestListener = (request: IncomingMessage, response: ServerResponse) => v
 let listener: Promise<RequestListener> | undefined;
 
 async function createListener(): Promise<RequestListener> {
-  const app = await NestFactory.create(AppModule, { bufferLogs: true });
+  // Imported here, not at the top: the module validates the environment as it
+  // loads, and a bad configuration must become a 503 below, not a crashed function.
+  const { AppModule } = await import('./app.module');
+  // abortOnError: false makes a startup failure throw (caught below) instead of
+  // calling process.exit, which would kill the function with a bare 500.
+  const app = await NestFactory.create(AppModule, { bufferLogs: true, abortOnError: false });
   app.useLogger(app.get(Logger));
   configureApp(app);
   setupSwagger(app);
