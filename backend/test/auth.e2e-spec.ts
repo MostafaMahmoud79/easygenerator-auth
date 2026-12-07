@@ -52,6 +52,8 @@ describe('Authentication (e2e)', () => {
         email: 'mostafa@example.com',
         name: 'Mostafa Mahmoud',
       });
+      // A response that carries a token must never be cached.
+      expect(response.headers['cache-control']).toBe('no-store');
       // The hash must never leave the API.
       expect(JSON.stringify(response.body)).not.toContain('passwordHash');
       expect(JSON.stringify(response.body)).not.toContain(VALID_SIGN_UP.password);
@@ -200,12 +202,14 @@ describe('Authentication (e2e)', () => {
         email: VALID_SIGN_UP.email,
         name: VALID_SIGN_UP.name,
       });
+      expect(response.headers['cache-control']).toBe('no-store');
     });
 
     it('rejects a request without a token, in the standard error shape', async () => {
       const response = await api().get('/api/v1/auth/me').expect(401);
 
       expect(response.body).toMatchObject({ statusCode: 401, error: 'Unauthorized' });
+      expect(response.headers['cache-control']).toBe('no-store');
     });
 
     it('rejects an expired token', async () => {
