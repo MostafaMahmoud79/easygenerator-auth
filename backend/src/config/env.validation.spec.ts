@@ -35,4 +35,24 @@ describe('validateEnvironment', () => {
       validateEnvironment({ JWT_SECRET: STRONG_SECRET, MONGODB_URI: 'http://db/app' }),
     ).toThrow('MONGODB_URI must start with mongodb://');
   });
+
+  it('requires a MongoDB URI in production only', () => {
+    expect(() =>
+      validateEnvironment({ JWT_SECRET: STRONG_SECRET, NODE_ENV: 'production' }),
+    ).toThrow('MONGODB_URI is required in production');
+    expect(() =>
+      validateEnvironment({ JWT_SECRET: STRONG_SECRET, NODE_ENV: 'development' }),
+    ).not.toThrow();
+  });
+
+  it('accepts a small whole number of proxy hops and rejects anything else', () => {
+    expect(() =>
+      validateEnvironment({ JWT_SECRET: STRONG_SECRET, TRUST_PROXY_HOPS: '1' }),
+    ).not.toThrow();
+    for (const value of ['true', '-1', '1.5', '99']) {
+      expect(() =>
+        validateEnvironment({ JWT_SECRET: STRONG_SECRET, TRUST_PROXY_HOPS: value }),
+      ).toThrow('TRUST_PROXY_HOPS must be a whole number');
+    }
+  });
 });

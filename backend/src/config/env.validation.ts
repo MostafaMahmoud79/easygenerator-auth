@@ -29,6 +29,18 @@ export function validateEnvironment(config: Record<string, unknown>): Record<str
   const mongodbUri = typeof config.MONGODB_URI === 'string' ? config.MONGODB_URI : '';
   if (mongodbUri && !/^mongodb(\+srv)?:\/\//.test(mongodbUri)) {
     errors.push('MONGODB_URI must start with mongodb:// or mongodb+srv://');
+  } else if (!mongodbUri && config.NODE_ENV === 'production') {
+    // The local default is only for development; production must name its database.
+    errors.push('MONGODB_URI is required in production');
+  }
+
+  const trustProxyHops = config.TRUST_PROXY_HOPS;
+  if (
+    trustProxyHops !== undefined &&
+    trustProxyHops !== '' &&
+    !/^(?:[0-9]|10)$/.test(String(trustProxyHops))
+  ) {
+    errors.push('TRUST_PROXY_HOPS must be a whole number from 0 to 10');
   }
 
   if (errors.length > 0) {

@@ -1,5 +1,6 @@
 import { INestApplication, ValidationPipe, VersioningType } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import type { Express } from 'express';
 import helmet from 'helmet';
 import { AllExceptionsFilter } from './common/filters/all-exceptions.filter';
 
@@ -9,6 +10,14 @@ import { AllExceptionsFilter } from './common/filters/all-exceptions.filter';
  */
 export function configureApp(app: INestApplication): INestApplication {
   const configService = app.get(ConfigService);
+
+  // Behind a proxy (Vercel), req.ip would otherwise be the proxy for every
+  // visitor, and the rate limiter would throttle all of them as one client.
+  const trustProxyHops = configService.get<number>('trustProxyHops', 0);
+  if (trustProxyHops > 0) {
+    const expressApp: Express = app.getHttpAdapter().getInstance();
+    expressApp.set('trust proxy', trustProxyHops);
+  }
 
   app.setGlobalPrefix('api');
   app.enableVersioning({ type: VersioningType.URI, defaultVersion: '1' });

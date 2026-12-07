@@ -4,14 +4,14 @@
 
 ## Pages
 
-- [Sign in](https://easygenerator-auth.vercel.app/sign-in): email and password sign-in.
-- [Sign up](https://easygenerator-auth.vercel.app/sign-up): create an account (name, email, password).
+- [Sign in](https://easygenerator-auth-assessment.vercel.app/sign-in): email and password sign-in.
+- [Sign up](https://easygenerator-auth-assessment.vercel.app/sign-up): create an account (name, email, password).
 - /app: the protected "Welcome to the application." page; requires a session.
 
 ## API
 
-- [Interactive API docs (Swagger)](https://easygenerator-auth.vercel.app/docs)
-- [OpenAPI document](https://easygenerator-auth.vercel.app/docs-json)
+- [Interactive API docs (Swagger)](https://easygenerator-auth-assessment.vercel.app/docs)
+- [OpenAPI document](https://easygenerator-auth-assessment.vercel.app/docs-json)
 - POST /api/v1/auth/sign-up: create an account, returns a JWT access token.
 - POST /api/v1/auth/sign-in: exchange email and password for a JWT.
 - GET /api/v1/auth/me: the signed-in user (requires `Authorization: Bearer <token>`).

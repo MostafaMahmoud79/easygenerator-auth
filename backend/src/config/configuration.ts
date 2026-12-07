@@ -8,6 +8,12 @@ export interface AppConfiguration {
   isProduction: boolean;
   port: number;
   corsOrigins: string[];
+  /**
+   * Number of reverse proxies in front of the API (Vercel, a load balancer).
+   * Set it so rate limiting and logs see the client's IP, not the proxy's.
+   * 0 means the API is reached directly.
+   */
+  trustProxyHops: number;
   mongodbUri: string;
   jwt: {
     secret: string;
@@ -50,6 +56,7 @@ export default (): AppConfiguration => {
     isProduction: env === 'production',
     port: parseNumber(process.env.PORT, 3000),
     corsOrigins: parseList(process.env.CORS_ORIGINS, ['http://localhost:5173']),
+    trustProxyHops: parseNumber(process.env.TRUST_PROXY_HOPS, 0),
     mongodbUri: process.env.MONGODB_URI ?? 'mongodb://127.0.0.1:27017/easygenerator_auth',
     jwt: {
       secret: process.env.JWT_SECRET ?? '',

@@ -3,4 +3,4 @@ Allow: /
 Disallow: /app
 Disallow: /api/
 
-Sitemap: https://easygenerator-auth.vercel.app/sitemap.xml
+Sitemap: https://easygenerator-auth-assessment.vercel.app/sitemap.xml
