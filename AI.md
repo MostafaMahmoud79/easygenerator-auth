@@ -164,13 +164,19 @@ along the way:
 - **UX additions, each with a test:** show/hide password (re-masked while the form submits, so the
   browser never sees it as plain text), a Caps Lock warning, and name/email kept in `sessionStorage`
   across a refresh. The password is deliberately never stored.
+- **Responses with tokens were cacheable.** Vercel adds `Cache-Control: public, max-age=0` to
+  function responses. Every API response now says `no-store`, checked in the e2e suite.
+- **An expired session stayed on screen.** The app only learnt about an expired token on the next
+  reload. It now reads the token's `exp` claim, signs out at that moment (and when a sleeping tab
+  wakes up), tells the user why, and follows sign-outs made in other tabs.
 - **Design:** colours taken from easygenerator.com. White text on their coral is only 2.85:1, below
   WCAG AA, so buttons use dark text (6.7:1) and small coral text uses a darker shade. Their typeface
   (Qanelas Soft) is commercial, so the app self-hosts Nunito, the closest open alternative, which also
-  keeps the Content Security Policy at `'self'`.
+  keeps the Content Security Policy at `'self'`. The font is preloaded and the fallback is Arial
+  scaled to Nunito's measured metrics, so text does not jump when the font arrives.
 
 This time a real browser drove the UI (headless Edge, desktop and mobile sizes), which is also where
-the README screenshots come from. Final state: 91 automated tests (29 API unit, 24 API e2e, 38 front
+the README screenshots come from. Final state: 98 automated tests (29 API unit, 24 API e2e, 45 front
 end), lint and type checks clean, CI green, deployed on Vercel.
 
 ## What I would do differently

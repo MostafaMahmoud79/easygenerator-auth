@@ -3,9 +3,18 @@ import type { ReactNode } from 'react';
 import { ApiError, authApi } from '../api/client';
 import type { PublicUser, SignInPayload, SignUpPayload } from '../api/types';
 import { AuthContext } from './auth-context';
+import { readTokenExpiry } from './token';
 import type { AuthContextValue, AuthStatus } from './auth-context';
 
 const TOKEN_STORAGE_KEY = 'easygenerator.auth.token';
+
+/** setTimeout cannot wait longer than this (about 24.8 days). */
+const MAX_TIMER_DELAY_MS = 2_147_483_647;
+
+function isExpired(token: string): boolean {
+  const expiresAt = readTokenExpiry(token);
+  return expiresAt !== null && expiresAt <= Date.now();
+}
 
 function readStoredToken(): string | null {
   try {
@@ -32,6 +41,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [token, setToken] = useState<string | null>(readStoredToken);
   const [user, setUser] = useState<PublicUser | null>(null);
   const [status, setStatus] = useState<AuthStatus>(token ? 'loading' : 'anonymous');
+  const [sessionEnded, setSessionEnded] = useState(false);
+
+  /** Drops the local session. `ended` marks it as ended by the server, not by the user. */
+  const clearSession = useCallback((ended: boolean) => {
+    writeStoredToken(null);
+    setToken(null);
+    setUser(null);
+    setStatus('anonymous');
+    if (ended) setSessionEnded(true);
+  }, []);
 
   // Set right after a successful sign-in/sign-up so the session check below
   // does not immediately re-fetch the profile it already has.
@@ -41,6 +60,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (!token) {
       setUser(null);
       setStatus('anonymous');
+      return;
+    }
+
+    // A token that has already expired is not worth a round trip.
+    if (isExpired(token)) {
+      clearSession(true);
       return;
     }
 
@@ -58,6 +83,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (!active) return;
         setUser(profile);
         setStatus('authenticated');
+        setSessionEnded(false);
       })
       .catch((error: unknown) => {
         if (!active) return;
@@ -65,8 +91,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
         if (error instanceof ApiError && (error.status === 401 || error.status === 403)) {
           // The token expired or was revoked on the server.
-          writeStoredToken(null);
-          setToken(null);
+          clearSession(true);
+          return;
         }
         setUser(null);
         setStatus('anonymous');
@@ -76,6 +102,48 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       active = false;
       controller.abort();
     };
+  }, [token, clearSession]);
+
+  // End the session in the browser at the moment the server starts rejecting
+  // the token, instead of leaving a dead session on screen until the next call.
+  useEffect(() => {
+    if (!token) return;
+    const expiresAt = readTokenExpiry(token);
+    if (expiresAt === null) return;
+
+    const timer = window.setTimeout(
+      () => clearSession(true),
+      Math.min(Math.max(expiresAt - Date.now(), 0), MAX_TIMER_DELAY_MS),
+    );
+    // Timers can fire late after a laptop sleeps; check again when the tab is shown.
+    const checkOnReturn = () => {
+      if (document.visibilityState === 'visible' && isExpired(token)) clearSession(true);
+    };
+    document.addEventListener('visibilitychange', checkOnReturn);
+
+    return () => {
+      window.clearTimeout(timer);
+      document.removeEventListener('visibilitychange', checkOnReturn);
+    };
+  }, [token, clearSession]);
+
+  // Keep every open tab on the same session: signing out (or in) in one tab
+  // applies to the others.
+  useEffect(() => {
+    const onStorage = (event: StorageEvent) => {
+      if (event.key !== null && event.key !== TOKEN_STORAGE_KEY) return;
+      const nextToken = readStoredToken();
+      if (!nextToken) {
+        setToken(null);
+        setUser(null);
+        setStatus('anonymous');
+      } else if (nextToken !== token) {
+        setStatus('loading');
+        setToken(nextToken);
+      }
+    };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
   }, [token]);
 
   const applySession = useCallback((nextToken: string, nextUser: PublicUser) => {
@@ -84,6 +152,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setToken(nextToken);
     setUser(nextUser);
     setStatus('authenticated');
+    setSessionEnded(false);
   }, []);
 
   const signIn = useCallback(
@@ -121,8 +190,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [token]);
 
   const value = useMemo<AuthContextValue>(
-    () => ({ status, user, signIn, signUp, signOut }),
-    [status, user, signIn, signUp, signOut],
+    () => ({ status, user, sessionEnded, signIn, signUp, signOut }),
+    [status, user, sessionEnded, signIn, signUp, signOut],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

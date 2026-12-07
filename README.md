@@ -27,6 +27,8 @@ You can also create your own account on the sign-up page.
 - **Sign up** with name, email and password, validated as you type and again on the server.
 - **Sign in**, then land on a protected page that reads _"Welcome to the application."_
 - **Log out** revokes the session on the server, not just in the browser.
+- Sessions end on their own when the token expires (with a clear message), and signing out in one
+  tab signs out every open tab.
 - Show/hide password, Caps Lock warning, and typed name/email kept after a refresh
   (the password is never stored).
 - Responsive from small phones to large screens, keyboard and screen-reader friendly.
@@ -81,13 +83,14 @@ npm run lint
 npm run typecheck
 ```
 
-91 automated tests, all run in CI on every push:
+98 automated tests, all run in CI on every push:
 
 - **29 API unit tests**: password policy, auth service, startup configuration, serverless entry.
 - **24 API end-to-end tests** over real HTTP against an in-memory MongoDB: every validation rule,
   duplicate email, bad or revoked tokens, oversized bodies and rate limiting.
-- **38 front-end tests**: validation rules, plus the real app rendered with a mocked API (route
-  guards, session restore, sign in/out, error messages, password toggle, refresh-safe drafts).
+- **45 front-end tests**: validation rules, token expiry parsing, plus the real app rendered with a
+  mocked API (route guards, session restore and expiry, sign in/out across tabs, error messages,
+  password toggle, refresh-safe drafts).
 
 ## Security
 
@@ -96,6 +99,7 @@ npm run typecheck
 - The same error for an unknown email and a wrong password, so accounts cannot be discovered.
 - Strict server-side validation; unknown fields are rejected.
 - Rate limiting on sign-up and sign-in, security headers (CSP, HSTS, frame blocking), CORS allowlist.
+- API responses are sent with `Cache-Control: no-store`, so tokens and profiles are never cached.
 - Logs never contain passwords, tokens or emails; unexpected errors return a generic message.
 - The API refuses to start with a weak or example `JWT_SECRET`, or without a database in production.
 

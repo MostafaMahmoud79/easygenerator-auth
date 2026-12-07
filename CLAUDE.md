@@ -40,6 +40,8 @@ Single suites: `npm run test --workspace backend`, `npm run test:e2e --workspace
 - Front-end styling uses the CSS variables at the top of `frontend/src/styles.css`. Keep text
   contrast at WCAG AA (dark text on the coral brand colour).
 - Do not commit `.env` files or `.vercel/`.
+- The web font lives in `frontend/public/fonts/` and is cached for a year: give a changed font a new
+  file name (and update the preload in `index.html`).
 
 ## Deployment
 

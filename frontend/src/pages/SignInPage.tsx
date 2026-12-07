@@ -14,7 +14,7 @@ const PERSISTED_FIELDS = ['email'] as const;
 const INITIAL_VALUES: SignInValues = { email: '', password: '' };
 
 export function SignInPage() {
-  const { signIn } = useAuth();
+  const { signIn, sessionEnded } = useAuth();
   const navigate = useNavigate();
 
   // The email survives a refresh; the password is never stored.
@@ -76,7 +76,11 @@ export function SignInPage() {
         <p className="auth-card__subtitle">Use the email and password you signed up with.</p>
       </header>
 
-      {formError ? <Alert>{formError}</Alert> : null}
+      {formError ? (
+        <Alert>{formError}</Alert>
+      ) : sessionEnded ? (
+        <Alert tone="info">Your session has ended. Please sign in again.</Alert>
+      ) : null}
 
       <form className="form" onSubmit={handleSubmit} noValidate>
         <TextField

@@ -33,6 +33,16 @@ function mockApi(handlers: Record<string, () => Response>) {
   return fetchMock;
 }
 
+function base64Url(value: unknown): string {
+  return btoa(JSON.stringify(value)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+/** A JWT-shaped token that expires `secondsFromNow` from now (the signature is not checked here). */
+function tokenExpiringIn(secondsFromNow: number): string {
+  const exp = Math.floor(Date.now() / 1000) + secondsFromNow;
+  return `${base64Url({ alg: 'HS256' })}.${base64Url({ sub: PROFILE.id, exp })}.signature`;
+}
+
 function renderAt(path: string) {
   window.history.pushState({}, '', path);
   return render(<App />);
@@ -278,5 +288,49 @@ describe('App routing and session', () => {
       await screen.findByRole('heading', { name: 'Welcome to the application.' }),
     ).toBeTruthy();
     expect(window.sessionStorage.length).toBe(0);
+  });
+
+  it('signs the user out when the token expires and says why', async () => {
+    window.localStorage.setItem(TOKEN_STORAGE_KEY, tokenExpiringIn(2));
+    mockApi({ 'GET /api/v1/auth/me': () => jsonResponse(200, PROFILE) });
+
+    renderAt('/app');
+    expect(
+      await screen.findByRole('heading', { name: 'Welcome to the application.' }),
+    ).toBeTruthy();
+
+    expect(await screen.findByRole('heading', { name: 'Sign in' }, { timeout: 5000 })).toBeTruthy();
+    expect(screen.getByRole('status').textContent).toContain('Your session has ended');
+    expect(window.localStorage.getItem(TOKEN_STORAGE_KEY)).toBeNull();
+  });
+
+  it('does not call the API with a stored token that has already expired', async () => {
+    window.localStorage.setItem(TOKEN_STORAGE_KEY, tokenExpiringIn(-60));
+    const fetchMock = mockApi({});
+
+    renderAt('/app');
+
+    expect(await screen.findByRole('heading', { name: 'Sign in' })).toBeTruthy();
+    expect(screen.getByRole('status').textContent).toContain('Your session has ended');
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(window.localStorage.getItem(TOKEN_STORAGE_KEY)).toBeNull();
+  });
+
+  it('follows a sign-out made in another tab', async () => {
+    window.localStorage.setItem(TOKEN_STORAGE_KEY, 'stored.jwt.token');
+    mockApi({ 'GET /api/v1/auth/me': () => jsonResponse(200, PROFILE) });
+
+    renderAt('/app');
+    expect(
+      await screen.findByRole('heading', { name: 'Welcome to the application.' }),
+    ).toBeTruthy();
+
+    // What the browser does in this tab when another tab removes the token.
+    window.localStorage.removeItem(TOKEN_STORAGE_KEY);
+    window.dispatchEvent(new StorageEvent('storage', { key: TOKEN_STORAGE_KEY, newValue: null }));
+
+    expect(await screen.findByRole('heading', { name: 'Sign in' })).toBeTruthy();
+    // The user chose to sign out, so there is no "session ended" notice.
+    expect(screen.queryByRole('status')).toBeNull();
   });
 });
