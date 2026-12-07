@@ -59,13 +59,16 @@ Generate a secret with `node -e "console.log(require('crypto').randomBytes(48).t
 
 ## API
 
-| Method | Path                    | Auth | Purpose                               |
-| ------ | ----------------------- | ---- | ------------------------------------- |
-| POST   | `/api/v1/auth/sign-up`  |      | Create an account, returns a token    |
-| POST   | `/api/v1/auth/sign-in`  |      | Email + password in, token out        |
-| GET    | `/api/v1/auth/me`       | ✔    | Current user (the protected endpoint) |
-| POST   | `/api/v1/auth/sign-out` | ✔    | Revoke the user's tokens              |
-| GET    | `/api/v1/health`        |      | Service and database status           |
+| Method | Path                    | Access       | Purpose                                      |
+| ------ | ----------------------- | ------------ | -------------------------------------------- |
+| POST   | `/api/v1/auth/sign-up`  | Public       | Create an account, returns a token           |
+| POST   | `/api/v1/auth/sign-in`  | Public       | Email + password in, token out               |
+| GET    | `/api/v1/auth/me`       | Bearer token | Current user (the protected endpoint)        |
+| POST   | `/api/v1/auth/sign-out` | Bearer token | Revoke the user's tokens                     |
+| GET    | `/api/v1/health`        | Public       | Service and database status (for monitoring) |
+
+Sign-up and sign-in are public because they are how a client gets a token. Protected routes expect
+`Authorization: Bearer <token>` and answer 401 without a valid one.
 
 Password rules (same on both sides): at least 8 characters, one letter, one number and one special
 character, at most 72 bytes (bcrypt's limit).
