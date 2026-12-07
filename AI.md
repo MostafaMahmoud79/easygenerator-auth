@@ -109,9 +109,9 @@ instead of trusting this file or the README, and fix only genuine problems. That
 work, so it is listed here. It confirmed the original 59 tests (17 + 19 + 23) by running them, then
 found problems the first pass and its tests had missed:
 
-- **The bcrypt fix above was incomplete.** The cap was 72 *characters*, but bcrypt's limit is 72
-  *bytes*. A password of 60 accented letters plus a suffix (72 characters, 132 bytes) was accepted,
-  and a *different* password sharing its first 72 bytes then signed in successfully: confirmed
+- **The bcrypt fix above was incomplete.** The cap was 72 _characters_, but bcrypt's limit is 72
+  _bytes_. A password of 60 accented letters plus a suffix (72 characters, 132 bytes) was accepted,
+  and a _different_ password sharing its first 72 bytes then signed in successfully: confirmed
   against the running API. The limit is now counted in UTF-8 bytes on the server and in the form,
   and sign-in treats an over-long password as wrong. Unit and e2e tests cover it.
 - **Oversized request bodies returned 500.** Express's body parser rejects them with a 413 before
@@ -146,6 +146,33 @@ bodies, the 429 after repeated sign-ins, CORS for an unlisted origin, the stored
 hash, unique email index), and the logs (no passwords, tokens or emails). It did not drive a real
 browser; the front end was verified through the jsdom tests and the Vite dev-server proxy.
 
+## Third pass: deployment and polish
+
+The last round, also done with Claude, put the project online and tightened the UX. Problems it found
+along the way:
+
+- **A startup failure crashed the serverless function.** The config module validates the
+  environment while `AppModule` is imported, and `NestFactory` calls `process.exit` on startup
+  errors by default. On Vercel either one killed the function with a bare 500 page. The serverless
+  entry now imports the module inside its guarded start-up with `abortOnError: false`, so callers get
+  the API's JSON 503 and the next request retries. A unit test covers it.
+- **Production could silently use a local database.** Without `MONGODB_URI` the API fell back to
+  `127.0.0.1`. It now refuses to start in production without one.
+- **The rate limiter would see the proxy, not the user.** Behind Vercel every request comes from the
+  platform's proxy, so all visitors would have shared one limit. `TRUST_PROXY_HOPS` now tells Express
+  how many proxies to trust, and it is validated at startup.
+- **UX additions, each with a test:** show/hide password (re-masked while the form submits, so the
+  browser never sees it as plain text), a Caps Lock warning, and name/email kept in `sessionStorage`
+  across a refresh. The password is deliberately never stored.
+- **Design:** colours taken from easygenerator.com. White text on their coral is only 2.85:1, below
+  WCAG AA, so buttons use dark text (6.7:1) and small coral text uses a darker shade. Their typeface
+  (Qanelas Soft) is commercial, so the app self-hosts Nunito, the closest open alternative, which also
+  keeps the Content Security Policy at `'self'`.
+
+This time a real browser drove the UI (headless Edge, desktop and mobile sizes), which is also where
+the README screenshots come from. Final state: 90 automated tests (28 API unit, 24 API e2e, 38 front
+end), lint and type checks clean, CI green, deployed on Vercel.
+
 ## What I would do differently
 
 - **Start with the test harness.** The config-loading problem cost me a debugging cycle that a
@@ -153,7 +180,7 @@ browser; the front end was verified through the jsdom tests and the Vite dev-ser
 - **Write the shared rules once and generate from them.** The password rules exist twice, in
   TypeScript on both sides, and I kept them in sync by hand. A small shared package, or generating
   the client rules from the OpenAPI schema, would remove that class of mistake.
-- **Add the rate-limit e2e test.** I first verified the 429 by hand only; the audit pass below added
+- **Add the rate-limit e2e test.** I first verified the 429 by hand only; the audit pass above added
   the test, so a change to the throttle configuration can no longer silently disable it.
 - **Dockerize the API and the front end** rather than only MongoDB in `docker-compose.yml`. It would
   make "run it" a single command for a reviewer.
