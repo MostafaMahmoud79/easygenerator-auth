@@ -197,7 +197,7 @@ branches was useful mostly for what it removed:
   library's internal message; it is now "Too many attempts, please try again later.", with the
   status and `Retry-After` header unchanged.
 
-Final state: 201 automated tests (83 API unit, 28 API e2e, 90 front end), 100% coverage on both
+Final state: 202 automated tests (83 API unit, 28 API e2e, 91 front end), 100% coverage on both
 sides, lint, type and format checks clean.
 
 ## What I would do differently

@@ -85,15 +85,16 @@ npm run typecheck
 npm run format:check
 ```
 
-201 automated tests with **100% coverage** (statements, branches, functions and lines) on both the
-API and the front end. CI runs them on every push and fails if coverage drops.
+202 automated tests with **100% coverage** (statements, branches, functions and lines) on both the
+API and the front end. CI runs on every push to main and on every pull request, and fails the build
+if coverage drops below the enforced thresholds.
 
 - **83 API unit tests**: password policy, auth service and controller, JWT strategy, error filter,
   configuration and logging, serverless entry.
 - **28 API end-to-end tests** over real HTTP against an in-memory MongoDB: every validation rule,
   duplicate email, bad or revoked tokens, oversized bodies, rate limiting, `no-store` caching, and
   the serverless handler serving health and API docs.
-- **90 front-end tests**: validation rules, token expiry, the API client, the auth provider (storage
+- **91 front-end tests**: validation rules, token expiry, the API client, the auth provider (storage
   failures, expiry, other tabs), each page, plus the real app rendered with a mocked API (route
   guards, session restore, error messages, password toggle, refresh-safe drafts).
 

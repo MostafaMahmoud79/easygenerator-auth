@@ -51,6 +51,23 @@ describe('pages', () => {
       expect(screen.getAllByText('—')).toHaveLength(3);
     });
 
+    it('shows the sign-up date in an unambiguous format', () => {
+      renderPage(
+        <ApplicationPage />,
+        authValue({
+          status: 'authenticated',
+          user: {
+            id: '1',
+            name: 'Mostafa',
+            email: 'mostafa@example.com',
+            createdAt: '2026-12-07T12:00:00.000Z',
+          },
+        }),
+      );
+
+      expect(screen.getByText('7 Dec 2026')).toBeTruthy();
+    });
+
     it('shows a dash for a profile without a sign-up date', () => {
       renderPage(
         <ApplicationPage />,

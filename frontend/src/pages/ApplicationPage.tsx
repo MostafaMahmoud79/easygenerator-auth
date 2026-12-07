@@ -2,6 +2,13 @@ import { useState } from 'react';
 import { useAuth } from '../auth/auth-context';
 import { AuthLayout } from '../components/AuthLayout';
 
+// A fixed, unambiguous format ("7 Dec 2026"): 7/12/2026 reads as 12 July in the US.
+const MEMBER_SINCE_FORMAT: Intl.DateTimeFormatOptions = {
+  day: 'numeric',
+  month: 'short',
+  year: 'numeric',
+};
+
 export function ApplicationPage() {
   const { user, signOut } = useAuth();
   const [signingOut, setSigningOut] = useState(false);
@@ -43,7 +50,11 @@ export function ApplicationPage() {
           </div>
           <div className="details__row">
             <dt>Member since</dt>
-            <dd>{user?.createdAt ? new Date(user.createdAt).toLocaleDateString() : '—'}</dd>
+            <dd>
+              {user?.createdAt
+                ? new Date(user.createdAt).toLocaleDateString('en-GB', MEMBER_SINCE_FORMAT)
+                : '—'}
+            </dd>
           </div>
         </dl>
       </div>
